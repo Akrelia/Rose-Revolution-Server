@@ -33,7 +33,8 @@ namespace RevolutionShared.Rose.Data
         Character = 1,
         Enemy = 2,
         Summon = 3,
-        NPC = 4
+        NPC = 4,
+        ItemDrop = 5
     }
 
     public enum StatType // Value are the same as used as required stats in the STB

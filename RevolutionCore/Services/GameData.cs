@@ -3,6 +3,7 @@ using RevolutionCore.Configurations;
 using RevolutionCore.Utils;
 using RevolutionShared.Rose.Data;
 using RevolutionShared.Rose.Data.NPC;
+using RevolutionShared.Rose.Data.NPC.Drops;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,11 +23,13 @@ namespace RevolutionCore.Services
         public Dictionary<int, SpawnData> spawners;
         public Dictionary<int, EnemyData> enemies;
         public Dictionary<int, NPCData> npcs;
+        public Dictionary<int, DropTableData> dropTables;
 
         public const string MapFolder = "Maps";
         public const string SpawnFolder = "Spawns";
         public const string EnemyFolder = "Enemies";
         public const string NPCFolder = "NPCs";
+        public const string DropTablesFolder = "Drops";
 
         /// <summary>
         /// Constructor.
@@ -46,6 +49,7 @@ namespace RevolutionCore.Services
                 spawners = LoadData<SpawnData>(Path.Combine(dataPath, SpawnFolder));
                 enemies = LoadData<EnemyData>(Path.Combine(dataPath, EnemyFolder));
                 npcs = LoadData<NPCData>(Path.Combine(dataPath, NPCFolder));
+                dropTables = LoadData<DropTableData>(Path.Combine(dataPath, DropTablesFolder));
 
                 foreach (var map in maps.Values)
                 {
@@ -64,6 +68,7 @@ namespace RevolutionCore.Services
                 Logger.LogImportantMessage($"Spawns loaded : {spawners.Count}");
                 Logger.LogImportantMessage($"Enemies loaded : {enemies.Count}");
                 Logger.LogImportantMessage($"NPCs loaded : {npcs.Count}");
+                Logger.LogImportantMessage($"Drop Tables loaded : {dropTables.Count}");
             }
 
             else
@@ -113,6 +118,16 @@ namespace RevolutionCore.Services
         }
 
         /// <summary>
+        /// Get drop table data.
+        /// </summary>
+        /// <param name="id">ID.</param>
+        /// <returns></returns>
+        public DropTableData GetDropTable(int id)
+        {
+            return GetData(dropTables, id);
+        }
+
+        /// <summary>
         /// Get any data.
         /// </summary>
         /// <typeparam name="T">Type of data.</typeparam>
@@ -149,7 +164,7 @@ namespace RevolutionCore.Services
                 {
                     string json = File.ReadAllText(file);
 
-                    var data = JsonConvert.DeserializeObject<T>(json); // REPRISE : NPCs pas lues
+                    var data = JsonConvert.DeserializeObject<T>(json);
 
                     if (data != null)
                     {

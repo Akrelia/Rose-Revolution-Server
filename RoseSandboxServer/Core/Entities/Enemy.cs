@@ -4,6 +4,7 @@ using RevolutionShared.Data;
 using RevolutionShared.Networking.Packets;
 using RevolutionShared.Rose.Data;
 using RevolutionShared.Rose.Data.NPC;
+using RevolutionShared.Rose.Data.NPC.Drops;
 using RoseSandboxServer.Core.World;
 using RoseSandboxServer.Networking.Contexts;
 using System;
@@ -12,7 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RoseSandboxServer.Core.Data.Entities
+namespace RoseSandboxServer.Core.Entities
 {
     /// <summary>
     /// Enemy entity.
@@ -21,6 +22,8 @@ namespace RoseSandboxServer.Core.Data.Entities
     {
         int currentHealth;
         readonly EnemyData data;
+        public WorldPosition initialPosition;
+        public Dictionary<Player, int> hitters;
 
         // Dummies for now since we don't use the AIP file atm.
         public float moveChance = 0.07F;
@@ -37,7 +40,9 @@ namespace RoseSandboxServer.Core.Data.Entities
         public Enemy(int id, WorldPosition position, EnemyData data, Map map) : base(id, position, EntityType.Enemy, map)
         {
             this.data = data;
+            this.initialPosition = position;
             this.currentHealth = data.healthPoints;
+            this.hitters = new Dictionary<Player, int>();
         }
 
         /// <summary>
@@ -47,21 +52,47 @@ namespace RoseSandboxServer.Core.Data.Entities
         /// <returns>Task.</returns>
         public override async Task Update(TickContext context)
         {
-            await base.Update(context);
-
-            if (lastCheckTime + checkRate <= context.Time) // Behavior should be updated after the base update, so that the entity can react to changes in the world (taking damage, death, etc ...)
+            if (isActive)
             {
-                if (Data.moveSpeed != 0) // Obviously, if the enemy can't move, don't move it.
+                if (currentHealth <= 0)
                 {
-                    if (RandomSystem.random.NextDouble() < moveChance)
-                    {
-                        Move(context);
+                    var dropTable = context.Data.GetDropTable(data.dropTableID);
+                    var itemDropData = RandomSystem.PickUp(dropTable);
 
-                        lastActionTime = context.Time;
+                    if (dropTable != null)
+                    {
+                        var itemDrop = map.SpawnItemDrop(itemDropData, position, GetBestHitter());
+
+                        if (itemDrop != null)
+                        {
+                            context.AddMapPacket(Packets.AddItemDrop(itemDrop), map);
+                        }
                     }
+
+                    context.AddMapPacket(Packets.EntityDeath(this), map);
+
+                    isActive = false;
                 }
 
-                lastCheckTime = context.Time;
+                else
+                {
+                    await base.Update(context);
+
+                    if (lastCheckTime + checkRate <= context.Time) // Behavior should be updated after the base update, so that the entity can react to changes in the world (taking damage, death, etc ...)
+                    {
+                        if (Data.moveSpeed != 0) // Obviously, if the enemy can't move, don't move it.
+                        {
+                            if (RandomSystem.random.NextDouble() < moveChance)
+                            {
+                                Move(context);
+
+                                lastActionTime = context.Time;
+                            }
+                        }
+
+                        lastCheckTime = context.Time;
+                    }
+                }
             }
         }
 
@@ -92,25 +123,43 @@ namespace RoseSandboxServer.Core.Data.Entities
             context.AddMapPacket(Packets.UpdateEntity(this), map);
         }
 
-        public override void WriteToPacket(PacketOut packet)
+        /// <summary>
+        /// Get the best hitter.
+        /// </summary>
+        /// <returns>Hitter.</returns>
+        public Player GetBestHitter()
         {
-            base.WriteToPacket(packet);
-
-            packet.AddNew(zToSubInfos());
+            return hitters.OrderByDescending(x => x.Value).FirstOrDefault().Key;
         }
 
         /// <summary>
         /// Do damage.
         /// </summary>
         /// <param name="amount">Amount.</param>
-        public void DoDamage(int amount)
+        public void DoDamage(int amount, Player player)
         {
             currentHealth -= amount;
 
-            if (currentHealth < 0)
+            if (hitters.ContainsKey(player))
             {
-                // TODO : UpdateContext ? Die ?
+                hitters[player] += amount;
             }
+
+            else
+            {
+                hitters.Add(player, amount);
+            }
+        }
+
+        /// <summary>
+        /// Write the enemy to the packet.
+        /// </summary>
+        /// <param name="packet">Packet.</param>
+        public override void WriteToPacket(PacketOut packet)
+        {
+            base.WriteToPacket(packet);
+
+            packet.AddNew(ToEnemyInfos());
         }
 
         /// <summary>
@@ -122,7 +171,11 @@ namespace RoseSandboxServer.Core.Data.Entities
             return new EnemyInfos(data.id, currentHealth);
         }
 
-        public EnemyInfos zToSubInfos()
+        /// <summary>
+        /// To Enemy infos.
+        /// </summary>
+        /// <returns></returns>
+        public EnemyInfos ToEnemyInfos()
         {
             return new EnemyInfos(data.id, currentHealth);
         }

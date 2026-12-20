@@ -49,7 +49,7 @@ namespace RoseSandboxServer.Core
         {
             foreach (Map map in maps.Values)
             {
-                TickContext context = new TickContext(time);
+                TickContext context = new TickContext(time, gameData);
 
                 await map.Update(context);
 

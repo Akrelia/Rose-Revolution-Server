@@ -98,11 +98,12 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Core\Data\Entities\Enemy.cs" />
-    <Compile Include="Core\Data\Entities\Entity.cs" />
-    <Compile Include="Core\Data\Entities\IDataEntity.cs" />
-    <Compile Include="Core\Data\Entities\NPC.cs" />
-    <Compile Include="Core\Data\Player.cs" />
+    <Compile Include="Core\Entities\Enemy.cs" />
+    <Compile Include="Core\Entities\Entity.cs" />
+    <Compile Include="Core\Entities\IDataEntity.cs" />
+    <Compile Include="Core\Entities\ItemDrop.cs" />
+    <Compile Include="Core\Entities\NPC.cs" />
+    <Compile Include="Core\Entities\Player.cs" />
     <Compile Include="Core\Handling\SandboxPacketHandler.cs" />
     <Compile Include="Core\SandboxDatabase.cs" />
     <Compile Include="Core\SandboxServer.cs" />
@@ -110,6 +111,7 @@
     <Compile Include="Data\SQL\Account.cs" />
     <Compile Include="Networking\Contexts\Context.cs" />
     <Compile Include="Networking\Contexts\ContextPacket.cs" />
+    <Compile Include="Networking\Contexts\PlayerContext.cs" />
     <Compile Include="Networking\Contexts\TickContext.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

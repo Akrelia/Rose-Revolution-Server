@@ -1,6 +1,5 @@
 ﻿using RevolutionShared.Data;
 using RevolutionShared.Rose.Data;
-using RoseSandboxServer.Core.Data.Entities;
 using RoseSandboxServer.Core.World;
 using RoseSandboxServer.Networking.Contexts;
 using System;
@@ -9,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RoseSandboxServer.Core.Data
+namespace RoseSandboxServer.Core.Entities
 {
     /// <summary>
     /// Player.

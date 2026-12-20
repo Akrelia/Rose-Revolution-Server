@@ -43,6 +43,10 @@ namespace RevolutionCore.Configurations
         /// MOTD.
         /// </summary>
         public string MOTD = "Welcome to the Sandbox server of Rose Revolution !";
+        /// <summary>
+        /// Drop duration (in seconds).
+        /// </summary>
+        public static float DropDuration = 120;
 
         /// <summary>
         /// Constructor.

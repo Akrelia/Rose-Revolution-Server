@@ -13,7 +13,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace RoseSandboxServer.Core.Data.Entities
+namespace RoseSandboxServer.Core.Entities
 {
     /// <summary>
     /// NPC entity.
@@ -32,7 +32,7 @@ namespace RoseSandboxServer.Core.Data.Entities
         /// <param name="id">ID.</param>
         /// <param name="data">Data.</param>
         /// <param name="map">Map.</param>
-        public NPC(int id,WorldPosition position, NPCData data, Map map) : base(id, position, EntityType.NPC, map)
+        public NPC(int id, WorldPosition position, NPCData data, Map map) : base(id, position, EntityType.NPC, map)
         {
             this.data = data;
         }
@@ -48,7 +48,7 @@ namespace RoseSandboxServer.Core.Data.Entities
 
             if (lastActionTime + actionCooldown <= context.Time)
             {
-           //     ChangePrices(context);
+                //     ChangePrices(context);
             }
         }
 
@@ -77,7 +77,7 @@ namespace RoseSandboxServer.Core.Data.Entities
         {
             base.WriteToPacket(packet);
 
-            packet.AddNew(zToInfos());
+            packet.AddNew(ToNPCInfos());
         }
 
         /// <summary>
@@ -89,7 +89,7 @@ namespace RoseSandboxServer.Core.Data.Entities
             return new NPCInfos(data.id, data.dialogID);
         }
 
-        public NPCInfos zToInfos()
+        public NPCInfos ToNPCInfos()
         {
             return new NPCInfos(data.id, data.dialogID);
         }

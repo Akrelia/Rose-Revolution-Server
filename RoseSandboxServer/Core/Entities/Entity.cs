@@ -7,19 +7,19 @@ using RoseSandboxServer.Networking.Contexts;
 using System.Threading.Tasks;
 using RoseSandboxServer.Core.World;
 
-namespace RoseSandboxServer.Core.Data.Entities
+namespace RoseSandboxServer.Core.Entities
 {
     /// <summary>
     /// Entity.
     /// </summary>
     public abstract class Entity : IPacketWritable
     {
+        public bool isActive;
         public int id;
+        public double startingTime;
         public EntityType type;
         public Map map;
         public WorldPosition position;
-        public WorldPosition initialPosition;
-        public double startingTime;
 
         /// <summary>
         /// Constructor.
@@ -29,10 +29,11 @@ namespace RoseSandboxServer.Core.Data.Entities
         public Entity(int id, WorldPosition position, EntityType type, Map map)
         {
             this.id = id;
-            this.position = initialPosition = position;
+            this.position = position;
             this.type = type;
             this.map = map;
             this.startingTime = SandboxServer.GameTime; // TODO : make a better way to access gametime that doesn't require a static reference to the server or passing it though a lot of objets
+            this.isActive = true;
         }
 
         /// <summary>
@@ -42,6 +43,10 @@ namespace RoseSandboxServer.Core.Data.Entities
         public virtual async Task Update(TickContext context)
         {
             // Every passive packets happens here (buff finished, death, etc ...)
+        }
+
+        public virtual async Task Death()
+        {
         }
 
         /// <summary>
@@ -66,7 +71,6 @@ namespace RoseSandboxServer.Core.Data.Entities
         public virtual void WriteToPacket(PacketOut packet)
         {
             packet.AddNew(ToInfos());
-         //   packet.AddNew(ToSubInfos());
         }
     }
 }

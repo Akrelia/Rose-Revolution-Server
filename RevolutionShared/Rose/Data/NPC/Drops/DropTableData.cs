@@ -7,8 +7,10 @@ namespace RevolutionShared.Rose.Data.NPC.Drops
     /// Drop table.
     /// </summary>
     [Serializable]
-    public class DropTableData
+    public class DropTableData : IData
     {
+        public int id;
+        public int ID { get { return id; } set { id = value; } }
         public int dropSuccess;
         public float totalChance;
         public List<DropData> drops;

@@ -20,6 +20,7 @@ namespace RevolutionShared.Packets
         GetWorld = 0x1004,
         Move = 0x1005,
         Equip = 0x1006,
+        PickUp = 0x1007,
         GMCommandSpawnMonster = 0x4500,
         GMCommandDamage = 0x4501
     }
@@ -39,8 +40,12 @@ namespace RevolutionShared.Packets
         SendWorld = 0x1005,
         PlayerMoved = 0x1006,
         PlayerUpdate = 0x1007,
+        PlayerAction = 0x1008,
+        SendSystemMessage = 0x1100,
         GMCommandExecuted = 0x2000,
         EntityUpdate = 0x2001,
-        EntityDeath = 0x2002
+        EntityDeath = 0x2002,
+        AddItemDrop = 0x2011,
+        ItemDropRemoved = 0x2012
     }
 }

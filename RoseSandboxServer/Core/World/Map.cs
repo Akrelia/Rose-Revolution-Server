@@ -2,8 +2,8 @@
 using RevolutionShared.Data;
 using RevolutionShared.Rose.Data;
 using RevolutionShared.Rose.Data.NPC;
-using RoseSandboxServer.Core.Data;
-using RoseSandboxServer.Core.Data.Entities;
+using RevolutionShared.Rose.Data.NPC.Drops;
+using RoseSandboxServer.Core.Entities;
 using RoseSandboxServer.Networking.Contexts;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,9 +18,10 @@ namespace RoseSandboxServer.Core.World
     {
         int currentEntityID;
         MapData mapData;
-        Dictionary<int, Entity> entities;
+        Dictionary<int, Entity> enemies;
         Dictionary<int, NPC> npcs;
         Dictionary<int, Player> players;
+        Dictionary<int, ItemDrop> itemDrops;
 
         /// <summary>
         /// Constructor.
@@ -31,8 +32,9 @@ namespace RoseSandboxServer.Core.World
             this.mapData = mapData;
 
             players = new Dictionary<int, Player>();
-            entities = new Dictionary<int, Entity>();
+            enemies = new Dictionary<int, Entity>();
             npcs = new Dictionary<int, NPC>();
+            itemDrops = new Dictionary<int, ItemDrop>();
         }
 
         /// <summary>
@@ -47,7 +49,7 @@ namespace RoseSandboxServer.Core.World
                 await player.Update(context);
             }
 
-            foreach (var entity in entities.Values)
+            foreach (var entity in enemies.Values)
             {
                 await entity.Update(context);
             }
@@ -55,6 +57,36 @@ namespace RoseSandboxServer.Core.World
             foreach (var npc in npcs.Values)
             {
                 await npc.Update(context);
+            }
+
+            foreach (var itemDrop in itemDrops.Values)
+            {
+                await itemDrop.Update(context);
+            }
+
+            InternalUpdate(context);
+        }
+
+        /// <summary>
+        /// Internal update.
+        /// </summary>
+        public void InternalUpdate(TickContext context)
+        {
+            CleanUpEntities(enemies);
+            CleanUpEntities(npcs);
+            CleanUpEntities(itemDrops);
+        }
+
+        /// <summary>
+        /// Clean up entities that are not active anymore.
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="entities"></param>
+        public void CleanUpEntities<T>(Dictionary<int, T> entities) where T : Entity
+        {
+            foreach (var id in entities.Values.Where(x => !x.isActive).Select(x => x.id).ToList())
+            {
+                entities.Remove(id);
             }
         }
 
@@ -67,6 +99,22 @@ namespace RoseSandboxServer.Core.World
             var spawn = mapData.spawns.FirstOrDefault(e => e.name == "start") ?? mapData.spawns.FirstOrDefault(e => e.name == "restore"); // TODO : Avoid those legacy name to something better, like an enum
 
             return spawn;
+        }
+
+        /// <summary>
+        /// Do zone damage to all entities in range.
+        /// </summary>
+        /// <param name="damage">Damage.</param>
+        /// <param name="range">Range.</param>
+        /// <param name="center">Center.</param>
+        public void DoZoneDamage(int damage, int range, Player player)
+        {
+            var entities = GetNearbyEnemies(player, range);
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                entities[i].DoDamage(damage, player);
+            }
         }
 
         /// <summary>
@@ -100,7 +148,7 @@ namespace RoseSandboxServer.Core.World
 
             entity.position = position;
 
-            entities.Add(entityID, entity);
+            enemies.Add(entityID, entity);
 
             return entity;
         }
@@ -134,6 +182,24 @@ namespace RoseSandboxServer.Core.World
         }
 
         /// <summary>
+        /// Spawn an item drop in the map.
+        /// </summary>
+        /// <param name="dropData">Drop data.</param>
+        /// <param name="worldPosition">World position.</param>
+        /// <param name="owner">Owner.</param>
+        /// <returns>Item drop.</returns>
+        public ItemDrop SpawnItemDrop(DropData dropData, WorldPosition worldPosition, Player owner)
+        {
+            var id = GetNewEntityId(); // TODO : index per entity type when confirmed that we will not merge every entity type into one dictionary
+
+            ItemDrop drop = new ItemDrop(id, dropData, worldPosition, this, owner);
+
+            itemDrops.Add(id, drop);
+
+            return drop;
+        }
+
+        /// <summary>
         /// Get random point around.
         /// </summary>
         /// <param name="range">Range.</param>
@@ -150,7 +216,7 @@ namespace RoseSandboxServer.Core.World
         /// <returns>ID.</returns>
         public int GetNewEntityId()
         {
-            while (entities.ContainsKey(currentEntityID))
+            while (enemies.ContainsKey(currentEntityID))
             {
                 Logger.LogImportantMessage($"COLLISION WOOHOO ! ID : {currentEntityID}");
 
@@ -187,11 +253,22 @@ namespace RoseSandboxServer.Core.World
         /// <returns>List of nearby entities.</returns>
         public List<Enemy> GetNearbyEnemies(Player player, float range)
         {
+            return GetNearbyEnemies(player.position, range);
+        }
+
+        /// <summary>
+        /// Get entities nearby a position..
+        /// </summary>
+        /// <param name="position">Position.</param>
+        /// <param name="range">Range.</param>
+        /// <returns>Enemies.</returns>
+        public List<Enemy> GetNearbyEnemies(WorldPosition position, float range)
+        {
             var nearbyEntities = new List<Enemy>();
 
-            foreach (Enemy entity in entities.Values)
+            foreach (Enemy entity in enemies.Values)
             {
-                if (WorldPosition.Distance(player.position, entity.position) <= range)
+                if (WorldPosition.Distance(position, entity.position) <= range)
                 {
                     nearbyEntities.Add(entity);
                 }
@@ -223,7 +300,16 @@ namespace RoseSandboxServer.Core.World
         /// <param name="enemy">Enemy.</param>
         public void RemoveEnemy(Enemy enemy)
         {
-            entities.Remove(enemy.id);
+            enemies.Remove(enemy.id);
+        }
+
+        /// <summary>
+        /// Remove an item drop.
+        /// </summary>
+        /// <param name="itemDrop">Item drop.</param>
+        public void RemoveItemDrop(ItemDrop itemDrop)
+        {
+            itemDrops.Remove(itemDrop.id);
         }
 
         /// <summary>
@@ -255,7 +341,15 @@ namespace RoseSandboxServer.Core.World
         /// </summary>
         public Dictionary<int, Entity> Entities
         {
-            get { return entities; }
+            get { return enemies; }
+        }
+
+        /// <summary>
+        /// Get the item drops.
+        /// </summary>
+        public Dictionary<int, ItemDrop> ItemDrops
+        {
+            get { return itemDrops; }
         }
 
         /// <summary>

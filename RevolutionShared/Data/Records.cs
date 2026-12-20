@@ -43,6 +43,9 @@ namespace RevolutionShared.Data
 
     public abstract record ServerEntityInfos(int dataID) : EntitySubInfos;
 
+    [EntitySubInfos(EntityType.ItemDrop)]
+    public record ItemDropInfos(ItemType type, int dataID) : ServerEntityInfos(dataID);
+
     [EntitySubInfos(EntityType.Enemy)]
     public record EnemyInfos(int dataID, int health) : ServerEntityInfos(dataID);
 

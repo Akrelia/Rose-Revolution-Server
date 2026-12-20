@@ -1,6 +1,6 @@
 ﻿using RevolutionShared.Rose.Data.NPC;
 
-namespace RoseSandboxServer.Core.Data.Entities
+namespace RoseSandboxServer.Core.Entities
 {
     public interface IDataEntity<T> where T : EntityData
     {

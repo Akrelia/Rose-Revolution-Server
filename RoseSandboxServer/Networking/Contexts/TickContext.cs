@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using RevolutionCore.Services;
 
 namespace RoseSandboxServer.Networking.Contexts
 {
@@ -12,14 +8,16 @@ namespace RoseSandboxServer.Networking.Contexts
     public class TickContext : Context
     {
         double time;
+        GameData data;
 
         /// <summary>
         /// Constructor.
         /// </summary>
         /// <param name="time">Time.</param>
-        public TickContext(double time) : base()
+        public TickContext(double time, GameData data) : base()
         {
             this.time = time;
+            this.data = data;
         }
 
         /// <summary>
@@ -28,6 +26,14 @@ namespace RoseSandboxServer.Networking.Contexts
         public double Time
         {
             get { return time; }
+        }
+
+        /// <summary>
+        /// Get the game data.
+        /// </summary>
+        public GameData Data
+        {
+            get { return data; }
         }
     }
 }

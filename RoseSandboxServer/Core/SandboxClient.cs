@@ -1,6 +1,6 @@
 ﻿using RevolutionCore.Networking;
 using RevolutionShared.Rose.Data;
-using RoseSandboxServer.Core.Data;
+using RoseSandboxServer.Core.Entities;
 using RoseSandboxServer.Networking.Contexts;
 using System.Threading.Tasks;
 

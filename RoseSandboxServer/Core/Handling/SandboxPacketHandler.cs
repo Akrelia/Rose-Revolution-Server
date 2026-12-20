@@ -8,8 +8,7 @@ using RevolutionShared.Networking.Packets;
 using RevolutionShared.Packets;
 using RevolutionShared.Rose.Data;
 using RoseSandboxServer;
-using RoseSandboxServer.Core.Data;
-using RoseSandboxServer.Core.Data.Entities;
+using RoseSandboxServer.Core.Entities;
 using RoseSandboxServer.Core.World;
 using System;
 using System.Collections.Generic;
@@ -53,7 +52,7 @@ namespace RoseSandboxServer.Core.Handling
             var spawn = startingMap.GetDefaultSpawn();
 
             client.Account = new Account(playerName, AccountRight.GameMaster); // Everyone is a GM in the Sandbox.
-            client.player = new Player(0, startingMap,spawn.position, playerName, client.ID); // 0 here to check if the player has never been on a map yet
+            client.player = new Player(0, startingMap, spawn.position, playerName, client.ID); // 0 here to check if the player has never been on a map yet
 
             client.player.clanName = clanName;
             client.player.clanIcon = clanIcon; // This is for the sandbox server only, the world server will just send the id and the client will have a clan mark cache
@@ -61,7 +60,7 @@ namespace RoseSandboxServer.Core.Handling
 
             var apparence = packet.GetNew<CharacterAppearance>();
 
-            client.player.Appearance =  apparence;
+            client.player.Appearance = apparence;
 
             var entities = startingMap.GetNearbyEnemies(client.player, 2000);
 
@@ -136,6 +135,48 @@ namespace RoseSandboxServer.Core.Handling
         }
 
         /// <summary>
+        /// Player picking up an item drop.
+        /// </summary>
+        /// <param name="client">Client.</param>
+        /// <param name="packet">Packet.</param>
+        /// <returns>Task.</returns>
+        [PacketCommand(ClientCommands.PickUp)]
+        public async Task PlayerPickUp(SandboxClient client, PacketIn packet)
+        {
+            var itemDropID = packet.GetInt();
+
+            if (client.player.map.ItemDrops.ContainsKey(itemDropID))
+            {
+                var itemDrop = client.player.map.ItemDrops[itemDropID];
+
+                if (itemDrop.isActive)
+                {
+                    if (WorldPosition.Distance(client.player.position, itemDrop.position) <= 5)
+                    {
+                        if (itemDrop.CanPickUp(client.player))
+                        {
+                            itemDrop.PickUp(client.player);
+
+                            // TODO : Send packet that the player got a new item (remove it + add it to the inventory + display "got new item")
+
+                            await server.SendMapPacket(client.player.map, Packets.RemoveItemDrop(itemDrop.id));
+                        }
+
+                        else
+                        {
+                            await server.SendPacket(client, Packets.SendSystemMessage("This item doesn't belong to you."));
+                        }
+                    }
+                }
+            }
+
+            else
+            {
+                Logger.LogImportantMessage($"Player {client.Account.username} tried to pick up item drop {itemDropID} but it does not exist in map {client.player.map.MapData.mapName}");
+            }
+        }
+
+        /// <summary>
         /// Player executing GM command.
         /// </summary>
         /// <param name="client">Client.</param>
@@ -176,25 +217,19 @@ namespace RoseSandboxServer.Core.Handling
             await server.BroadcastPacket(Packets.AddEntities(spawnedEntities));
         }
 
+        /// <summary>
+        /// Player executing GM command to damage all enemies in range.
+        /// </summary>
+        /// <param name="client">Client.</param>
+        /// <param name="packet">Packet.</param>
+        /// <returns>Task.</returns>
         [PacketCommand(ClientCommands.GMCommandDamage)]
         public async Task GMCommandDamage(SandboxClient client, PacketIn packet)
         {
             var amount = packet.GetInt();
             var range = packet.GetInt();
 
-            var entities = client.player.map.GetNearbyEnemies(client.player, range);
-
-            for (int i = 0; i < entities.Count;i++)
-            {
-                entities[i].DoDamage(amount);
-
-                if (entities[i].CurrentHealth <= 0)
-                {
-                    await server.SendZonePacket(client, Packets.EntityDeath(entities[i]), false); // Temp
-
-                    client.player.map.RemoveEnemy(entities[i]);
-                }
-            }
+            client.player.map.DoZoneDamage(amount, range, client.player);
 
             await server.BroadcastPacket(Packets.GMCommandExecuted(client, $"Damage all enemies (Damage : {amount}) (Range : {range})"));
         }
@@ -404,6 +439,62 @@ public static class Packets
         PacketOut packet = new PacketOut(ServerCommands.EntityDeath);
 
         packet.Add(entity.id);
+
+        return packet;
+    }
+
+    /// <summary>
+    /// Packet - Add item drop.
+    /// </summary>
+    /// <param name="drop">Drop.</param>
+    /// <returns>Packet.</returns>
+    public static PacketOut AddItemDrop(ItemDrop drop)
+    {
+        PacketOut packet = new PacketOut(ServerCommands.AddItemDrop);
+
+        packet.Add(drop);
+
+        return packet;
+    }
+
+    /// <summary>
+    /// Packet - Remove item drop.
+    /// </summary>
+    /// <param name="id">Item Drop ID.</param>
+    /// <returns>Packet.</returns>
+    public static PacketOut RemoveItemDrop(int id)
+    {
+        PacketOut packet = new PacketOut(ServerCommands.ItemDropRemoved);
+
+        packet.Add(id);
+
+        return packet;
+    }
+
+    /// <summary>
+    /// Packet - Send system message.
+    /// </summary>
+    /// <param name="text">Texture.</param>
+    /// <returns>Packet.</returns>
+    public static PacketOut SendSystemMessage(string text)
+    {
+        PacketOut packet = new PacketOut(ServerCommands.SendSystemMessage);
+        
+        packet.Add(text);
+        
+        return packet;
+    }
+
+    /// <summary>
+    /// Packet - Player Action.
+    /// </summary>
+    /// <param name="type">Type.</param>
+    /// <returns>Packet.</returns>
+    public static PacketOut PlayerAction(ActionType type)
+    {
+        PacketOut packet = new PacketOut(ServerCommands.PlayerAction);
+
+        packet.Add(type);
 
         return packet;
     }
